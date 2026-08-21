@@ -134,7 +134,17 @@ import PackagePlugin
         }
 
         func recursivePackageDependencies(for package: Package) -> [PackageDependency] {
-            return package.dependencies + package.dependencies.flatMap({ recursivePackageDependencies(for: $0.package) })
+            var visitedIDs = Set(arrayLiteral: package.id)
+            
+            func visit(_ package: Package) -> [PackageDependency] {
+                package.dependencies.flatMap { dependency in
+                    guard visitedIDs.insert(dependency.package.id).inserted else {
+                        return [] as [PackageDependency]
+                    }
+                    return [dependency] + visit(dependency.package)
+                }
+            }
+            return visit(package)
         }
 
         // create a lookup table from the (arbitrary but unique) product ID to the owning package
